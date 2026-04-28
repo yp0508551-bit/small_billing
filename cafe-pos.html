@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yatin & Bites — POS</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e0c;
+    --surface: #1a1916;
+    --surface2: #232220;
+    --surface3: #2d2b28;
+    --border: #38352f;
+    --gold: #c9a84c;
+    --gold-light: #e2c06a;
+    --gold-dim: rgba(201,168,76,0.12);
+    --cream: #f5f0e8;
+    --cream-dim: rgba(245,240,232,0.6);
+    --red: #e05252;
+    --green: #5db87a;
+    --text: #e8e2d9;
+    --text-muted: #8a8278;
+    --radius: 12px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── TOP NAV ── */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px;
+    height: 60px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.35rem; font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.02em;
+  }
+  .logo span { color: var(--cream-dim); font-weight: 400; }
+  .nav-tabs { display: flex; gap: 6px; }
+  .nav-tab {
+    padding: 7px 18px; border-radius: 8px; border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 500;
+    background: transparent; color: var(--text-muted);
+    transition: all 0.2s;
+  }
+  .nav-tab:hover { background: var(--surface3); color: var(--text); }
+  .nav-tab.active { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(201,168,76,0.3); }
+  .time-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem; color: var(--text-muted);
+  }
+
+  /* ── LAYOUT ── */
+  .main { display: flex; height: calc(100vh - 60px); }
+
+  /* ── MENU PANEL ── */
+  .menu-panel {
+    flex: 1; overflow-y: auto; padding: 24px;
+    border-right: 1px solid var(--border);
+  }
+  .menu-panel::-webkit-scrollbar { width: 4px; }
+  .menu-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .category-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .cat-tab {
+    padding: 6px 16px; border-radius: 20px; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text-muted);
+    font-size: 0.82rem; font-weight: 500; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .cat-tab:hover { border-color: var(--gold); color: var(--gold); }
+  .cat-tab.active { background: var(--gold); color: var(--bg); border-color: var(--gold); font-weight: 600; }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+  }
+  .menu-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 14px;
+    cursor: pointer;
+    transition: all 0.18s;
+    position: relative; overflow: hidden;
+  }
+  .menu-item::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--gold-dim);
+    opacity: 0; transition: opacity 0.18s;
+    border-radius: var(--radius);
+  }
+  .menu-item:hover { border-color: var(--gold); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(201,168,76,0.1); }
+  .menu-item:hover::after { opacity: 1; }
+  .menu-item:active { transform: translateY(0); }
+  .item-emoji { font-size: 2rem; margin-bottom: 10px; display: block; }
+  .item-name { font-size: 0.88rem; font-weight: 600; color: var(--cream); margin-bottom: 4px; line-height: 1.3; }
+  .item-price { font-family: 'DM Mono', monospace; font-size: 0.85rem; color: var(--gold); }
+  .item-category-badge {
+    font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase;
+    letter-spacing: 0.08em; margin-bottom: 8px;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem; color: var(--text-muted);
+    margin-bottom: 14px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── BILL PANEL ── */
+  .bill-panel {
+    width: 360px; display: flex; flex-direction: column;
+    background: var(--surface);
+  }
+  .bill-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .bill-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem; color: var(--cream);
+  }
+  .bill-header small { font-size: 0.75rem; color: var(--text-muted); }
+  .bill-items { flex: 1; overflow-y: auto; padding: 12px 16px; }
+  .bill-items::-webkit-scrollbar { width: 3px; }
+  .bill-items::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .empty-bill {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; height: 100%;
+    color: var(--text-muted); gap: 10px;
+  }
+  .empty-bill .empty-icon { font-size: 2.5rem; opacity: 0.3; }
+  .empty-bill p { font-size: 0.85rem; }
+
+  .bill-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 8px; border-radius: 8px;
+    margin-bottom: 4px; transition: background 0.15s;
+    animation: slideIn 0.2s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(12px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  .bill-row:hover { background: var(--surface2); }
+  .bill-item-info { flex: 1; }
+  .bill-item-name { font-size: 0.85rem; font-weight: 500; color: var(--cream); }
+  .bill-item-price { font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--text-muted); }
+  .bill-item-subtotal { font-family: 'DM Mono', monospace; font-size: 0.82rem; color: var(--gold); font-weight: 500; white-space: nowrap; padding-top: 2px; }
+  .qty-controls { display: flex; align-items: center; gap: 6px; }
+  .qty-btn {
+    width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface3); color: var(--text); cursor: pointer;
+    font-size: 0.9rem; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .qty-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .qty-btn.minus:hover { border-color: var(--red); color: var(--red); }
+  .qty-num { font-family: 'DM Mono', monospace; font-size: 0.85rem; min-width: 18px; text-align: center; }
+  .remove-btn {
+    background: none; border: none; color: var(--text-muted); cursor: pointer;
+    padding: 2px 4px; border-radius: 4px; font-size: 1rem;
+    transition: color 0.15s;
+  }
+  .remove-btn:hover { color: var(--red); }
+
+  /* ── BILL FOOTER ── */
+  .bill-footer { padding: 16px 24px; border-top: 1px solid var(--border); }
+  .bill-summary { margin-bottom: 14px; }
+  .summary-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .summary-row span { font-size: 0.82rem; color: var(--text-muted); }
+  .summary-row .val { font-family: 'DM Mono', monospace; font-size: 0.85rem; color: var(--text); }
+  .summary-divider { border: none; border-top: 1px dashed var(--border); margin: 10px 0; }
+  .total-row { display: flex; justify-content: space-between; align-items: center; }
+  .total-label { font-family: 'Playfair Display', serif; font-size: 1.05rem; color: var(--cream); }
+  .total-amount { font-family: 'DM Mono', monospace; font-size: 1.25rem; color: var(--gold); font-weight: 500; }
+
+  .bill-actions { display: flex; gap: 8px; }
+  .btn {
+    flex: 1; padding: 11px; border-radius: 10px; border: none;
+    font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 600;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .btn-primary { background: var(--gold); color: var(--bg); }
+  .btn-primary:hover { background: var(--gold-light); box-shadow: 0 4px 14px rgba(201,168,76,0.35); }
+  .btn-secondary { background: var(--surface3); color: var(--text-muted); border: 1px solid var(--border); }
+  .btn-secondary:hover { color: var(--text); border-color: var(--text-muted); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── ADMIN PANEL ── */
+  #admin-panel { display: none; padding: 28px; overflow-y: auto; width: 100%; }
+  .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .admin-header h2 { font-family: 'Playfair Display', serif; font-size: 1.3rem; }
+  .btn-add { padding: 9px 18px; background: var(--gold); color: var(--bg); border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.18s; font-size: 0.85rem; }
+  .btn-add:hover { background: var(--gold-light); }
+
+  .admin-table { width: 100%; border-collapse: collapse; }
+  .admin-table th {
+    text-align: left; font-size: 0.72rem; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--text-muted); font-weight: 600;
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+  }
+  .admin-table td { padding: 12px 14px; border-bottom: 1px solid rgba(56,53,47,0.5); font-size: 0.87rem; }
+  .admin-table tr:hover td { background: var(--surface2); }
+  .admin-table .price-cell { font-family: 'DM Mono', monospace; color: var(--gold); }
+  .tbl-actions { display: flex; gap: 8px; }
+  .tbl-btn {
+    padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface3); color: var(--text-muted); font-size: 0.78rem;
+    cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif;
+  }
+  .tbl-btn:hover { color: var(--text); border-color: var(--text-muted); }
+  .tbl-btn.danger:hover { color: var(--red); border-color: var(--red); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); z-index: 1000;
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px; width: 360px;
+    box-shadow: var(--shadow); animation: popIn 0.2s ease;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .modal h3 { font-family: 'Playfair Display', serif; font-size: 1.1rem; margin-bottom: 20px; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px 12px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.88rem;
+    outline: none; transition: border-color 0.18s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--gold); }
+  .form-group select option { background: var(--surface2); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .modal-actions .btn { padding: 10px; }
+
+  /* ── PRINT RECEIPT ── */
+  @media print {
+    body * { visibility: hidden; }
+    #print-receipt, #print-receipt * { visibility: visible; }
+    #print-receipt {
+      position: fixed; inset: 0;
+      display: flex !important;
+      align-items: flex-start; justify-content: center;
+      padding: 20px;
+      background: white;
+    }
+  }
+  #print-receipt {
+    display: none;
+    position: fixed; inset: 0; z-index: 2000;
+    background: rgba(0,0,0,0.8);
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(6px);
+  }
+  #print-receipt.show { display: flex; }
+  .receipt-paper {
+    background: #fff; color: #1a1a1a;
+    width: 300px; padding: 28px 24px;
+    border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    position: relative;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .receipt-paper::before, .receipt-paper::after {
+    content: '';
+    position: absolute; left: 0; right: 0; height: 8px;
+  }
+  .receipt-paper::before { top: -8px; background: repeating-linear-gradient(90deg, #fff 0, #fff 8px, transparent 8px, transparent 12px); }
+  .receipt-paper::after { bottom: -8px; background: repeating-linear-gradient(90deg, #fff 0, #fff 8px, transparent 8px, transparent 12px); }
+  .receipt-logo { text-align: center; margin-bottom: 16px; }
+  .receipt-logo .logo-big { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 700; color: #8B6914; }
+  .receipt-logo .tagline { font-size: 0.65rem; color: #888; margin-top: 2px; letter-spacing: 0.15em; text-transform: uppercase; }
+  .receipt-divider { border: none; border-top: 1px dashed #ccc; margin: 10px 0; }
+  .receipt-info { font-size: 0.7rem; color: #666; margin-bottom: 8px; }
+  .receipt-items { font-size: 0.72rem; }
+  .receipt-item { display: flex; justify-content: space-between; padding: 4px 0; }
+  .receipt-item .item-q { color: #888; }
+  .receipt-total { display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: bold; margin-top: 4px; }
+  .receipt-tax { display: flex; justify-content: space-between; font-size: 0.7rem; color: #888; }
+  .receipt-grand { display: flex; justify-content: space-between; font-size: 1rem; font-weight: bold; color: #8B6914; border-top: 2px solid #333; padding-top: 8px; margin-top: 6px; }
+  .receipt-footer { text-align: center; font-size: 0.65rem; color: #aaa; margin-top: 14px; line-height: 1.7; }
+  .receipt-close-wrap { text-align: center; margin-top: 16px; }
+  .receipt-close-btn {
+    background: #1a1916; color: #c9a84c; border: none;
+    padding: 10px 24px; border-radius: 8px; cursor: pointer;
+    font-size: 0.82rem; font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    margin-right: 8px;
+  }
+  .receipt-print-btn {
+    background: #c9a84c; color: #0f0e0c; border: none;
+    padding: 10px 24px; border-radius: 8px; cursor: pointer;
+    font-size: 0.82rem; font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px);
+    background: var(--surface3); color: var(--text); border: 1px solid var(--border);
+    padding: 10px 20px; border-radius: 20px; font-size: 0.82rem;
+    transition: transform 0.3s ease; z-index: 3000; white-space: nowrap;
+    box-shadow: var(--shadow);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { border-color: var(--green); color: var(--green); }
+  .toast.error { border-color: var(--red); color: var(--red); }
+
+  /* Responsive */
+  @media (max-width: 720px) {
+    .bill-panel { width: 100%; position: fixed; bottom: 0; left: 0; right: 0; height: 50vh; border-top: 1px solid var(--border); z-index: 50; }
+    .main { flex-direction: column; height: auto; }
+    .menu-panel { padding-bottom: calc(50vh + 24px); }
+    .topbar { padding: 0 16px; }
+    .logo { font-size: 1.1rem; }
+    .time-display { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav class="topbar">
+  <div class="logo">Yatin <span>&</span> Bites</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('pos')">🍽 POS</button>
+    <button class="nav-tab" onclick="switchTab('admin')">⚙️ Admin</button>
+  </div>
+  <div class="time-display" id="clock">--:--</div>
+</nav>
+
+<!-- MAIN -->
+<div class="main" id="main-layout">
+
+  <!-- MENU PANEL -->
+  <div class="menu-panel" id="menu-panel">
+    <div class="category-tabs" id="cat-tabs"></div>
+    <p class="section-title" id="section-title">All Items</p>
+    <div class="menu-grid" id="menu-grid"></div>
+  </div>
+
+  <!-- BILL PANEL -->
+  <div class="bill-panel">
+    <div class="bill-header">
+      <h2>Current Order</h2>
+      <small id="order-count">0 items</small>
+    </div>
+    <div class="bill-items" id="bill-items">
+      <div class="empty-bill">
+        <span class="empty-icon">🧾</span>
+        <p>No items added yet</p>
+      </div>
+    </div>
+    <div class="bill-footer">
+      <div class="bill-summary">
+        <div class="summary-row"><span>Subtotal</span><span class="val" id="subtotal">₹0.00</span></div>
+        <div class="summary-row"><span>GST (5%)</span><span class="val" id="gst">₹0.00</span></div>
+        <hr class="summary-divider">
+        <div class="total-row">
+          <span class="total-label">Total</span>
+          <span class="total-amount" id="total">₹0.00</span>
+        </div>
+      </div>
+      <div class="bill-actions">
+        <button class="btn btn-secondary" onclick="clearOrder()" id="clear-btn" disabled>Clear</button>
+        <button class="btn btn-primary" onclick="showReceipt()" id="print-btn" disabled>🖨 Print Bill</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="admin-panel">
+  <div class="admin-header">
+    <h2>Menu Management</h2>
+    <button class="btn-add" onclick="openModal()">+ Add Item</button>
+  </div>
+  <table class="admin-table" id="admin-table">
+    <thead>
+      <tr>
+        <th>Icon</th><th>Name</th><th>Category</th><th>Price</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="admin-tbody"></tbody>
+  </table>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modal-title">Add Menu Item</h3>
+    <div class="form-group">
+      <label>Item Name</label>
+      <input type="text" id="f-name" placeholder="e.g. Cappuccino">
+    </div>
+    <div class="form-group">
+      <label>Category</label>
+      <select id="f-cat">
+        <option value="Coffee">☕ Coffee</option>
+        <option value="Tea">🍵 Tea</option>
+        <option value="Food">🍞 Food</option>
+        <option value="Desserts">🍰 Desserts</option>
+        <option value="Cold Drinks">🧃 Cold Drinks</option>
+        <option value="Snacks">🥨 Snacks</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Emoji Icon</label>
+      <input type="text" id="f-emoji" placeholder="e.g. ☕" maxlength="4">
+    </div>
+    <div class="form-group">
+      <label>Price (₹)</label>
+      <input type="number" id="f-price" placeholder="0.00" min="0" step="0.5">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveItem()">Save Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRINT RECEIPT -->
+<div id="print-receipt">
+  <div>
+    <div class="receipt-paper" id="receipt-content"></div>
+    <div class="receipt-close-wrap">
+      <button class="receipt-close-btn" onclick="closeReceipt()">✕ Close</button>
+      <button class="receipt-print-btn" onclick="window.print()">🖨 Print</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+let menuItems = [
+  { id: 1, name: "Cappuccino",       category: "Coffee",      emoji: "☕", price: 120 },
+  { id: 2, name: "Espresso",         category: "Coffee",      emoji: "☕", price: 90  },
+  { id: 3, name: "Latte",            category: "Coffee",      emoji: "🥛", price: 130 },
+  { id: 4, name: "Cold Coffee",      category: "Coffee",      emoji: "🧋", price: 150 },
+  { id: 5, name: "Masala Chai",      category: "Tea",         emoji: "🍵", price: 60  },
+  { id: 6, name: "Green Tea",        category: "Tea",         emoji: "🍵", price: 80  },
+  { id: 7, name: "Butter Croissant", category: "Food",        emoji: "🥐", price: 110 },
+  { id: 8, name: "Avocado Toast",    category: "Food",        emoji: "🥑", price: 200 },
+  { id: 9, name: "Club Sandwich",    category: "Food",        emoji: "🥪", price: 220 },
+  { id:10, name: "Pancakes",         category: "Food",        emoji: "🥞", price: 180 },
+  { id:11, name: "Chocolate Cake",   category: "Desserts",    emoji: "🍰", price: 160 },
+  { id:12, name: "Brownie",          category: "Desserts",    emoji: "🍫", price: 120 },
+  { id:13, name: "Fresh Lime Soda",  category: "Cold Drinks", emoji: "🍋", price: 80  },
+  { id:14, name: "Mango Smoothie",   category: "Cold Drinks", emoji: "🥭", price: 130 },
+  { id:15, name: "Nachos",           category: "Snacks",      emoji: "🌮", price: 150 },
+  { id:16, name: "Veg Spring Roll",  category: "Snacks",      emoji: "🥢", price: 140 },
+];
+let nextId = 17;
+let order = []; // { id, name, price, emoji, qty }
+let editingId = null;
+let activeCategory = "All";
+
+// ── CLOCK ────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// ── CATEGORIES ───────────────────────────────────────────────────
+function getCategories() {
+  return ['All', ...new Set(menuItems.map(i => i.category))];
+}
+
+function renderCatTabs() {
+  const cats = getCategories();
+  document.getElementById('cat-tabs').innerHTML = cats.map(c =>
+    `<button class="cat-tab ${c===activeCategory?'active':''}" onclick="setCategory('${c}')">${c}</button>`
+  ).join('');
+}
+
+function setCategory(cat) {
+  activeCategory = cat;
+  document.getElementById('section-title').textContent = cat === 'All' ? 'All Items' : cat;
+  renderCatTabs(); renderMenu();
+}
+
+// ── MENU ─────────────────────────────────────────────────────────
+function renderMenu() {
+  const items = activeCategory === 'All' ? menuItems : menuItems.filter(i => i.category === activeCategory);
+  document.getElementById('menu-grid').innerHTML = items.map(item => `
+    <div class="menu-item" onclick="addToOrder(${item.id})">
+      <span class="item-emoji">${item.emoji}</span>
+      <div class="item-category-badge">${item.category}</div>
+      <div class="item-name">${item.name}</div>
+      <div class="item-price">₹${item.price.toFixed(2)}</div>
+    </div>
+  `).join('');
+}
+
+// ── ORDER ─────────────────────────────────────────────────────────
+function addToOrder(id) {
+  const item = menuItems.find(i => i.id === id);
+  if (!item) return;
+  const existing = order.find(o => o.id === id);
+  if (existing) {
+    existing.qty++;
+  } else {
+    order.push({ ...item, qty: 1 });
+  }
+  renderBill();
+  showToast(`${item.emoji} ${item.name} added`, 'success');
+}
+
+function changeQty(id, delta) {
+  const o = order.find(o => o.id === id);
+  if (!o) return;
+  o.qty += delta;
+  if (o.qty <= 0) order = order.filter(x => x.id !== id);
+  renderBill();
+}
+
+function removeItem(id) {
+  order = order.filter(o => o.id !== id);
+  renderBill();
+}
+
+function clearOrder() {
+  if (!order.length) return;
+  order = [];
+  renderBill();
+  showToast('Order cleared');
+}
+
+function renderBill() {
+  const container = document.getElementById('bill-items');
+  const count = order.reduce((s, o) => s + o.qty, 0);
+  document.getElementById('order-count').textContent = `${count} item${count!==1?'s':''}`;
+
+  if (!order.length) {
+    container.innerHTML = `<div class="empty-bill"><span class="empty-icon">🧾</span><p>No items added yet</p></div>`;
+    setTotals(0);
+    document.getElementById('clear-btn').disabled = true;
+    document.getElementById('print-btn').disabled = true;
+    return;
+  }
+  document.getElementById('clear-btn').disabled = false;
+  document.getElementById('print-btn').disabled = false;
+
+  container.innerHTML = order.map(o => `
+    <div class="bill-row">
+      <div class="bill-item-info">
+        <div class="bill-item-name">${o.emoji} ${o.name}</div>
+        <div class="bill-item-price">₹${o.price.toFixed(2)} each</div>
+      </div>
+      <div class="qty-controls">
+        <button class="qty-btn minus" onclick="changeQty(${o.id},-1)">−</button>
+        <span class="qty-num">${o.qty}</span>
+        <button class="qty-btn" onclick="changeQty(${o.id},1)">+</button>
+      </div>
+      <div class="bill-item-subtotal">₹${(o.price*o.qty).toFixed(2)}</div>
+      <button class="remove-btn" onclick="removeItem(${o.id})" title="Remove">×</button>
+    </div>
+  `).join('');
+
+  const subtotal = order.reduce((s, o) => s + o.price * o.qty, 0);
+  setTotals(subtotal);
+}
+
+function setTotals(subtotal) {
+  const gst = subtotal * 0.05;
+  const total = subtotal + gst;
+  document.getElementById('subtotal').textContent = `₹${subtotal.toFixed(2)}`;
+  document.getElementById('gst').textContent = `₹${gst.toFixed(2)}`;
+  document.getElementById('total').textContent = `₹${total.toFixed(2)}`;
+}
+
+// ── RECEIPT ───────────────────────────────────────────────────────
+function showReceipt() {
+  if (!order.length) return;
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+  const timeStr = now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', hour12:true });
+  const orderNum = 'ORD-' + String(Math.floor(Math.random()*9000)+1000);
+  const subtotal = order.reduce((s,o) => s + o.price*o.qty, 0);
+  const gst = subtotal * 0.05;
+  const total = subtotal + gst;
+
+  const itemsHtml = order.map(o => `
+    <div class="receipt-item">
+      <span>${o.emoji} ${o.name}</span>
+      <span class="item-q">×${o.qty}</span>
+      <span>₹${(o.price*o.qty).toFixed(2)}</span>
+    </div>
+  `).join('');
+
+  document.getElementById('receipt-content').innerHTML = `
+    <div class="receipt-logo">
+      <div class="logo-big">Yatin & Bites</div>
+      <div class="tagline">☕ Your Neighbourhood Café</div>
+    </div>
+    <hr class="receipt-divider">
+    <div class="receipt-info">${dateStr} | ${timeStr}</div>
+    <div class="receipt-info">Order: ${orderNum}</div>
+    <hr class="receipt-divider">
+    <div class="receipt-items">${itemsHtml}</div>
+    <hr class="receipt-divider">
+    <div class="receipt-tax"><span>Subtotal</span><span>₹${subtotal.toFixed(2)}</span></div>
+    <div class="receipt-tax"><span>GST (5%)</span><span>₹${gst.toFixed(2)}</span></div>
+    <div class="receipt-grand"><span>TOTAL</span><span>₹${total.toFixed(2)}</span></div>
+    <div class="receipt-footer">
+      Thank you for visiting!<br>
+      Please visit us again 🙏<br>
+      +91-98765-43210 | brewandbites.in<br>
+      GSTIN: 36AABCB1234Z1Z5
+    </div>
+  `;
+  document.getElementById('print-receipt').classList.add('show');
+}
+
+function closeReceipt() {
+  document.getElementById('print-receipt').classList.remove('show');
+}
+
+// ── ADMIN ─────────────────────────────────────────────────────────
+function renderAdmin() {
+  document.getElementById('admin-tbody').innerHTML = menuItems.map(item => `
+    <tr>
+      <td>${item.emoji}</td>
+      <td>${item.name}</td>
+      <td>${item.category}</td>
+      <td class="price-cell">₹${item.price.toFixed(2)}</td>
+      <td>
+        <div class="tbl-actions">
+          <button class="tbl-btn" onclick="openModal(${item.id})">Edit</button>
+          <button class="tbl-btn danger" onclick="deleteItem(${item.id})">Delete</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function deleteItem(id) {
+  menuItems = menuItems.filter(i => i.id !== id);
+  // Remove from order if exists
+  order = order.filter(o => o.id !== id);
+  renderAdmin(); renderMenu(); renderBill();
+  showToast('Item deleted');
+}
+
+function openModal(id = null) {
+  editingId = id;
+  document.getElementById('modal-title').textContent = id ? 'Edit Menu Item' : 'Add Menu Item';
+  if (id) {
+    const item = menuItems.find(i => i.id === id);
+    document.getElementById('f-name').value = item.name;
+    document.getElementById('f-cat').value = item.category;
+    document.getElementById('f-emoji').value = item.emoji;
+    document.getElementById('f-price').value = item.price;
+  } else {
+    document.getElementById('f-name').value = '';
+    document.getElementById('f-cat').value = 'Coffee';
+    document.getElementById('f-emoji').value = '';
+    document.getElementById('f-price').value = '';
+  }
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('f-name').focus();
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  editingId = null;
+}
+
+function saveItem() {
+  const name = document.getElementById('f-name').value.trim();
+  const category = document.getElementById('f-cat').value;
+  const emoji = document.getElementById('f-emoji').value.trim() || '🍽';
+  const price = parseFloat(document.getElementById('f-price').value);
+
+  if (!name) { showToast('Please enter a name', 'error'); return; }
+  if (isNaN(price) || price < 0) { showToast('Enter a valid price', 'error'); return; }
+
+  if (editingId) {
+    const item = menuItems.find(i => i.id === editingId);
+    Object.assign(item, { name, category, emoji, price });
+    // Update in order if exists
+    const inOrder = order.find(o => o.id === editingId);
+    if (inOrder) Object.assign(inOrder, { name, category, emoji, price });
+    showToast('Item updated', 'success');
+  } else {
+    menuItems.push({ id: nextId++, name, category, emoji, price });
+    showToast('Item added', 'success');
+  }
+
+  closeModal();
+  renderAdmin(); renderMenu(); renderBill();
+  renderCatTabs();
+}
+
+// ── TAB SWITCHING ─────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach((t,i) => t.classList.toggle('active', ['pos','admin'][i] === tab));
+  document.getElementById('main-layout').style.display = tab === 'pos' ? 'flex' : 'none';
+  document.getElementById('admin-panel').style.display = tab === 'admin' ? 'block' : 'none';
+  if (tab === 'admin') renderAdmin();
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' ' + type : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'toast', 2200);
+}
+
+// ── KEYBOARD SHORTCUTS ────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeModal(); closeReceipt(); }
+});
+
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+
+// ── INIT ──────────────────────────────────────────────────────────
+renderCatTabs();
+renderMenu();
+renderBill();
+</script>
+</body>
+</html>
